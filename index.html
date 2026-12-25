@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Gửi &amp; nhận" />
+  <meta name="theme-color" content="#0b0d14" />
+  <title>Gửi &amp; nhận</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0d14;
+      --surface: #151822;
+      --surface-2: #1d2130;
+      --surface-3: #252a3b;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f3f5fa;
+      --muted: #8e96aa;
+      --blue: #4f80f7;
+      --blue-hover: #628ff9;
+      --green: #42d65c;
+      --red: #ff5b61;
+      --amber: #ff9f0a;
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at 50% -10%, #171d31 0%, var(--bg) 52%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: max(18px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      position: relative;
+    }
+
+    /* Desktop popover feel */
+    @media (min-width: 720px) {
+      body {
+        align-items: center;
+        min-height: 100vh;
+        padding: 32px 16px;
+      }
+      .app {
+        background: rgba(18, 21, 31, 0.94);
+        border: 1px solid var(--border-strong);
+        border-radius: 28px;
+        padding: 24px;
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+        backdrop-filter: blur(24px);
+      }
+    }
+
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      gap: 12px;
+    }
+
+    .title {
+      font-size: 30px;
+      line-height: 1.1;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin: 0;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 4px 0 0;
+    }
+
+    .icon-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.16s ease;
+    }
+
+    .icon-btn:hover {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: none;
+      border: none;
+      color: #82a4ff;
+      font-size: 16px;
+      font-weight: 500;
+      padding: 4px 0;
+      cursor: pointer;
+    }
+
+    .banner-warn {
+      background: rgba(255, 159, 10, 0.12);
+      border: 1px solid rgba(255, 159, 10, 0.35);
+      color: #ffd080;
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.45;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .banner-warn button {
+      background: var(--amber);
+      color: #111;
+      border: none;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 12px;
+      padding: 6px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: 999px;
+      background: var(--blue);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      padding: 15px 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--blue-hover);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.985);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      padding: 14px 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-2);
+    }
+
+    .btn-pill-light {
+      border: none;
+      border-radius: 999px;
+      background: #f2f4f8;
+      color: #10131a;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 15px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-pill-light:hover {
+      background: #ffffff;
+    }
+
+    .btn-text {
+      background: none;
+      border: none;
+      color: #82a4ff;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 12px;
+      width: 100%;
+      cursor: pointer;
+    }
+
+    /* Send Dropdown Menu */
+    .send-wrap {
+      position: relative;
+      margin-bottom: 16px;
+    }
+
+    .send-menu {
+      position: absolute;
+      top: calc(100% + 10px);
+      left: 0;
+      width: 248px;
+      background: #1b1f2d;
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 10px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+      z-index: 30;
+      display: none;
+      animation: popIn 0.16s ease-out;
+    }
+
+    .send-menu.open {
+      display: block;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .menu-label {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 6px 10px 8px;
+      font-weight: 500;
+    }
+
+    .menu-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      border-radius: 13px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .menu-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .menu-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(79, 128, 247, 0.16);
+      color: #8ab0ff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .card-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: rgba(79, 128, 247, 0.16);
+      color: #7ea3ff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    /* 6-digit OTP inputs (3 - 3 spacing) */
+    .otp-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 7px;
+      margin: 6px 0 12px;
+    }
+
+    .otp-gap {
+      width: 8px;
+    }
+
+    .otp-box {
+      width: 48px;
+      height: 58px;
+      border-radius: 14px;
+      border: 2px solid transparent;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 24px;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+      caret-color: var(--blue);
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+    }
+
+    @media (max-width: 380px) {
+      .otp-box {
+        width: 42px;
+        height: 52px;
+        font-size: 21px;
+      }
+    }
+
+    .otp-box:focus {
+      border-color: var(--blue);
+      background: #202537;
+    }
+
+    .otp-row.valid .otp-box {
+      border-color: var(--green);
+      background: rgba(66, 214, 92, 0.08);
+    }
+
+    .otp-row.invalid .otp-box {
+      border-color: var(--red);
+      background: rgba(255, 91, 97, 0.08);
+    }
+
+    .helper {
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      margin: 2px 0 0;
+    }
+
+    .helper.error {
+      color: #ff8085;
+    }
+
+    .helper.success {
+      color: #7ee890;
+    }
+
+    /* Result / File row */
+    .file-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-top: 14px;
+    }
+
+    .file-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: var(--surface-3);
+      color: #cfd6e8;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+      text-transform: uppercase;
+    }
+
+    .file-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .file-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .file-name {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .text-preview {
+      margin-top: 10px;
+      background: #10131d;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    /* History list */
+    .section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 18px 2px 8px;
+      letter-spacing: 0.01em;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: background 0.14s ease;
+    }
+
+    .history-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .history-item.expired {
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    .history-right {
+      font-size: 12px;
+      font-weight: 600;
+      color: #82a4ff;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history-item.expired .history-right {
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .hint-box {
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--muted);
+      margin-top: 14px;
+      padding: 0 8px;
+    }
+
+    /* Drag drop overlay */
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 13, 20, 0.88);
+      border: 3px dashed var(--blue);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 100;
+      backdrop-filter: blur(8px);
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .drop-overlay.show {
+      display: flex;
+    }
+
+    /* Views */
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+      animation: fadeIn 0.18s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Upload progress view */
+    .upload-center {
+      text-align: center;
+      padding: 72px 8px 40px;
+    }
+
+    .upload-thumb {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin: 0 auto 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .upload-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .upload-status {
+      font-size: 22px;
+      font-weight: 700;
+      margin: 0 0 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .upload-sub {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0 0 22px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--blue);
+      border-radius: 999px;
+      transition: width 0.12s linear;
+    }
+
+    .safe-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 16px;
+    }
+
+    /* Share Result View */
+    .share-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .share-file-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .big-code {
+      text-align: center;
+      font-size: 46px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      margin: 22px 0 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .countdown-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      color: var(--muted);
+      margin: 10px auto 18px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .countdown-pill strong {
+      color: var(--text);
+    }
+
+    .ring-wrap {
+      width: 16px;
+      height: 16px;
+      position: relative;
+    }
+
+    .ring-wrap svg {
+      transform: rotate(-90deg);
+    }
+
+    .qr-box {
+      width: 196px;
+      height: 196px;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 10px;
+      margin: 0 auto 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qr-box canvas {
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    .link-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px 8px 14px;
+    }
+
+    .link-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 13px;
+      color: #c8d0e2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .copy-mini {
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .copy-mini:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+      backdrop-filter: blur(6px);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 400px;
+      background: #171b27;
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+
+    .modal p {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .input-field, .textarea-field {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 14px;
+      padding: 11px 12px;
+      outline: none;
+      margin-bottom: 10px;
+      font-family: inherit;
+    }
+
+    .input-field:focus, .textarea-field:focus {
+      border-color: var(--blue);
+    }
+
+    .textarea-field {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .scanner-video {
+      width: 100%;
+      border-radius: 14px;
+      background: #000;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      margin-bottom: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: max(24px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #f3f5fa;
+      color: #10131a;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 90;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="drop-overlay" id="dropOverlay">
+    <div>Thả tệp vào đây để gửi</div>
+    <div style="font-size:14px;font-weight:500;color:#8e96aa">Tối đa 50 MB · Tự hết hạn sau 10 phút</div>
+  </div>
+
+  <div class="app">
+    <!-- VIEW 1: HOME (Send & Receive) -->
+    <div id="viewHome" class="view active">
+      <div class="header">
+        <div>
+          <h1 class="title">Gửi &amp; nhận</h1>
+          <p class="subtitle">Không cần đăng nhập · Tự xoá sau 10 phút</p>
+        </div>
+        <button class="icon-btn" id="openSettingsBtn" title="Cài đặt Supabase">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div id="configWarn" class="banner-warn" style="display:none">
+        <span>Chưa kết nối Supabase. Bấm <b>Cài đặt</b> để dán URL và anon key.</span>
+        <button id="configWarnBtn">Cài đặt</button>
+      </div>
+
+      <!-- Send Button + Menu -->
+      <div class="send-wrap">
+        <button class="btn-primary" id="sendMenuBtn">
+          <span id="sendBtnIcon" style="font-size:20px;line-height:1">+</span>
+          <span id="sendBtnLabel">Gửi từ thiết bị này</span>
+        </button>
+        <div class="send-menu" id="sendMenu">
+          <div class="menu-label">Gửi bằng mã</div>
+          <button class="menu-item" id="pickMediaBtn">
+            <span class="menu-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <path d="M21 15l-5-5L5 21"></path>
+              </svg>
+            </span>
+            <span>Ảnh và video</span>
+          </button>
+          <button class="menu-item" id="pickFileBtn">
+            <span class="menu-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+            </span>
+            <span>Tệp</span>
+          </button>
+          <button class="menu-item" id="pickTextBtn">
+            <span class="menu-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="4" y1="7" x2="20" y2="7"></line>
+                <line x1="4" y1="12" x2="16" y2="12"></line>
+                <line x1="4" y1="17" x2="12" y2="17"></line>
+              </svg>
+            </span>
+            <span>Chữ</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Hidden file inputs -->
+      <input type="file" id="mediaInput" accept="image/*,video/*" hidden />
+      <input type="file" id="fileInput" hidden />
+
+      <!-- Receive by 6-digit code -->
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 3v12"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <path d="M5 21h14"></path>
+            </svg>
+          </span>
+          <h2 class="card-title">Nhận bằng mã</h2>
+        </div>
+
+        <div class="otp-row" id="otpRow">
+          <input class="otp-box" inputmode="numeric" maxlength="1" aria-label="Số 1" />
+          <input class="otp-box" inputmode="numeric" maxlength="1" aria-label="Số 2" />
+          <input class="otp-box" inputmode="numeric" maxlength="1" aria-label="Số 3" />
+          <span class="otp-gap"></span>
+          <input class="otp-box" inputmode="numeric" maxlength="1" aria-label="Số 4" />
+          <input class="otp-box" inputmode="numeric" maxlength="1" aria-label="Số 5" />
+          <input class="otp-box" inputmode="numeric" maxlength="1" aria-label="Số 6" />
+        </div>
+
+        <p class="helper" id="receiveHelper">Nhập mã 6 số từ người gửi</p>
+        <div id="receiveResult"></div>
+      </div>
+
+      <!-- Scan QR -->
+      <button class="btn-secondary" id="scanQrBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          <path d="M14 14h3v3h-3zM20 14v3M14 20h6"></path>
+        </svg>
+        <span>Quét QR</span>
+      </button>
+
+      <!-- Sent History -->
+      <div id="historySection" style="display:none">
+        <div class="section-title">Đã gửi từ máy này · còn hiệu lực</div>
+        <div id="historyList"></div>
+      </div>
+
+      <p class="hint-box">
+        Trên máy tính, bạn có thể <b>kéo thả tệp</b> thẳng vào cửa sổ này để gửi. Gõ mã 6 số hoặc quét QR để nhận ngay.
+      </p>
+    </div>
+
+    <!-- VIEW 2: UPLOADING -->
+    <div id="viewUploading" class="view">
+      <div class="header" style="margin-bottom:0">
+        <button class="back-btn" id="uploadBackBtn">‹ Gửi &amp; nhận</button>
+      </div>
+      <div class="upload-center">
+        <div class="upload-thumb" id="uploadThumb">FILE</div>
+        <h2 class="upload-status" id="uploadStatus">Đang tải lên... 0%</h2>
+        <p class="upload-sub" id="uploadSub">Đang chuẩn bị...</p>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="safe-note">
+          <span style="color:var(--green)">✓</span>
+          <span>Giữ màn hình mở cho tới khi xong 100%</span>
+        </div>
+      </div>
+      <button class="btn-secondary" id="cancelUploadBtn" style="margin-top:24px">Huỷ</button>
+    </div>
+
+    <!-- VIEW 3: SHARE RESULT -->
+    <div id="viewShare" class="view">
+      <div class="header" style="margin-bottom:14px">
+        <button class="back-btn" id="shareBackBtn">‹ Gửi &amp; nhận</button>
+      </div>
+
+      <div class="share-card">
+        <div class="share-file-head">
+          <div class="file-badge" id="shareBadge">FILE</div>
+          <div class="file-meta">
+            <div class="file-name" id="shareName">file.png</div>
+            <div class="file-sub" id="shareSub">0 KB · Tệp</div>
+          </div>
+        </div>
+
+        <div class="big-code" id="shareCode">000 000</div>
+        <p class="helper" style="margin-bottom:2px">Trên thiết bị kia: mở Gửi &amp; nhận › gõ mã này</p>
+
+        <div style="text-align:center">
+          <div class="countdown-pill">
+            <span class="ring-wrap">
+              <svg width="16" height="16" viewBox="0 0 20 20">
+                <circle cx="10" cy="10" r="8" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2.5"></circle>
+                <circle id="countdownRing" cx="10" cy="10" r="8" fill="none" stroke="#4f80f7" stroke-width="2.5" stroke-dasharray="50.26" stroke-dashoffset="0" stroke-linecap="round"></circle>
+              </svg>
+            </span>
+            <span>Hết hạn sau <strong id="countdownText">10:00</strong></span>
+          </div>
+        </div>
+
+        <div class="qr-box">
+          <canvas id="shareQrCanvas" width="220" height="220"></canvas>
+        </div>
+
+        <div class="link-box">
+          <span class="link-text" id="shareLinkText">https://...</span>
+          <button class="copy-mini" id="copyLinkBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>Sao chép</span>
+          </button>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="shareNativeBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+          <polyline points="16 6 12 2 8 6"></polyline>
+          <line x1="12" y1="2" x2="12" y2="15"></line>
+        </svg>
+        <span>Chia sẻ link</span>
+      </button>
+      <button class="btn-text" id="shareDoneBtn">Xong</button>
+    </div>
+  </div>
+
+  <!-- TEXT SEND MODAL -->
+  <div class="modal-backdrop" id="textModal">
+    <div class="modal">
+      <h3>Gửi chữ bằng mã 6 số</h3>
+      <p>Dán đoạn văn bản, ghi chú hoặc đường dẫn cần chuyển nhanh sang thiết bị khác.</p>
+      <textarea class="textarea-field" id="textInput" placeholder="Nhập hoặc dán nội dung tại đây..."></textarea>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="textCancelBtn">Huỷ</button>
+        <button class="btn-primary" id="textSendBtn">Tạo mã</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUPABASE SETTINGS MODAL -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <h3>Kết nối Supabase</h3>
+      <p>Dán <b>Project URL</b> và <b>anon / publishable key</b> trong Supabase (<i>Project Settings → API</i>). Thông tin chỉ lưu trên trình duyệt này — hoặc bạn có thể điền thẳng vào đầu file <code>index.html</code> trước khi đưa lên GitHub Pages.</p>
+      <input class="input-field" id="cfgUrl" placeholder="https://xxxxxxxx.supabase.co" />
+      <input class="input-field" id="cfgKey" placeholder="anon / publishable key" />
+      <div class="modal-actions">
+        <button class="btn-secondary" id="cfgCancelBtn">Đóng</button>
+        <button class="btn-primary" id="cfgSaveBtn">Lưu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR SCANNER MODAL -->
+  <div class="modal-backdrop" id="scannerModal">
+    <div class="modal">
+      <h3>Quét mã QR</h3>
+      <p>Hướng camera vào mã QR trên màn hình thiết bị kia.</p>
+      <video id="scannerVideo" class="scanner-video" playsinline muted></video>
+      <p id="scannerMsg" class="helper" style="margin-bottom:10px"></p>
+      <button class="btn-secondary" id="scannerCloseBtn">Đóng</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Đã sao chép</div>
+
+  <script>
+    // =========================================================================
+    // ĐIỀN 2 THÔNG TIN SUPABASE CỦA BẠN VÀO ĐÂY (trước khi đưa lên GitHub Pages)
+    // =========================================================================
+    const DEFAULT_SUPABASE_URL = "https://pwuivgbcnuhufiludepd.supabase.co";
+    const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_kMSNDn19nXfpjOH5uSGarw_gZ6baGTy";
+    const BUCKET_NAME = "transfers";
+    const EXPIRE_MINUTES = 10;
+    const MAX_FILE_BYTES = 50 * 1024 * 1024; // 50 MB (Supabase Free limit)
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    const $ = (id) => document.getElementById(id);
+
+    function getConfig() {
+      const savedUrl = localStorage.getItem("sb_url") || "";
+      const savedKey = localStorage.getItem("sb_key") || "";
+      const url = (savedUrl || DEFAULT_SUPABASE_URL).replace(/\/+$/, "");
+      const key = savedKey || DEFAULT_SUPABASE_ANON_KEY;
+      const valid = url.startsWith("https://") && !url.includes("YOUR_PROJECT") && key && !key.includes("YOUR_ANON_KEY");
+      return { url, key, valid };
+    }
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove("show"), 2000);
+    }
+
+    function showView(viewId) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      $(viewId).classList.add("active");
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return "0 KB";
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    }
+
+    function formatCode(code) {
+      const c = String(code || "").replace(/\D/g, "").slice(0, 6);
+      return c.length === 6 ? `${c.slice(0, 3)} ${c.slice(3)}` : c;
+    }
+
+    function getExtBadge(name, kind) {
+      if (kind === "text") return "TXT";
+      const parts = String(name || "").split(".");
+      if (parts.length > 1) return parts.pop().slice(0, 4).toUpperCase();
+      return "FILE";
+    }
+
+    function kindLabel(kind, mime) {
+      if (kind === "text") return "Chữ";
+      if (mime && mime.startsWith("image/")) return "Ảnh";
+      if (mime && mime.startsWith("video/")) return "Video";
+      return "Tệp";
+    }
+
+    function randomCode6() {
+      const arr = new Uint32Array(1);
+      crypto.getRandomValues(arr);
+      return String(arr[0] % 1000000).padStart(6, "0");
+    }
+
+    function buildShareUrl(code) {
+      const u = new URL(window.location.href);
+      u.search = "";
+      u.hash = "";
+      u.searchParams.set("c", code);
+      return u.toString();
+    }
+
+    function formatCountdown(ms) {
+      if (ms <= 0) return "0:00";
+      const totalSec = Math.ceil(ms / 1000);
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    function safeFileName(name) {
+      return name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80) || "file";
+    }
+
+    // =========================================================================
+    // STATE & LOCAL HISTORY
+    // =========================================================================
+    let currentXhr = null;
+    let countdownInterval = null;
+    let currentShare = null;
+    let scannerStream = null;
+    let scannerRaf = null;
+    const isDesktop = window.matchMedia("(min-width: 720px)").matches;
+    if (isDesktop) {
+      $("sendBtnLabel").textContent = "Gửi từ máy tính này";
+    }
+
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem("transfer_history") || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(list) {
+      localStorage.setItem("transfer_history", JSON.stringify(list.slice(0, 10)));
+    }
+
+    function addToHistory(item) {
+      const list = getHistory().filter(x => x.code !== item.code);
+      list.unshift(item);
+      saveHistory(list);
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = getHistory();
+      if (!list.length) {
+        $("historySection").style.display = "none";
+        return;
+      }
+      $("historySection").style.display = "block";
+      const now = Date.now();
+      $("historyList").innerHTML = list.map(item => {
+        const remain = new Date(item.expires_at).getTime() - now;
+        const expired = remain <= 0;
+        const badge = getExtBadge(item.file_name, item.kind);
+        return `
+          <div class="history-item ${expired ? "expired" : ""}" data-code="${item.code}">
+            <div class="file-badge">${badge}</div>
+            <div class="file-meta">
+              <div class="file-name">${escapeHtml(item.file_name || "Đoạn chữ")}</div>
+              <div class="file-sub">${expired ? "Đã hết hạn" : `Mã ${formatCode(item.code)} · ${kindLabel(item.kind, item.mime_type)}`}</div>
+            </div>
+            <div class="history-right">${expired ? "— —" : formatCountdown(remain)}</div>
+          </div>
+        `;
+      }).join("");
+
+      $("historyList").querySelectorAll(".history-item:not(.expired)").forEach(el => {
+        el.addEventListener("click", () => {
+          const item = getHistory().find(x => x.code === el.dataset.code);
+          if (item) openShareView(item);
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    // Update countdowns in history every second
+    setInterval(() => {
+      if ($("viewHome").classList.contains("active") && getHistory().length) {
+        renderHistory();
+      }
+    }, 1000);
+
+    // =========================================================================
+    // SUPABASE REST HELPERS
+    // =========================================================================
+    function authHeaders(key, extra = {}) {
+      const h = { "apikey": key, ...extra };
+      if (key && key.startsWith("eyJ")) {
+        h["Authorization"] = `Bearer ${key}`;
+      }
+      return h;
+    }
+
+    async function insertTransferRow(payload) {
+      const { url, key } = getConfig();
+      const res = await fetch(`${url}/rest/v1/transfers`, {
+        method: "POST",
+        headers: authHeaders(key, {
+          "Content-Type": "application/json",
+          "Prefer": "return=representation"
+        }),
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`Lỗi tạo mã (${res.status}): ${text}`);
+      }
+      const rows = await res.json();
+      return rows[0];
+    }
+
+    async function fetchTransferByCode(code) {
+      const { url, key } = getConfig();
+      const endpoint = `${url}/rest/v1/transfers?code=eq.${encodeURIComponent(code)}&select=*&limit=1`;
+      const res = await fetch(endpoint, {
+        headers: authHeaders(key)
+      });
+      if (!res.ok) throw new Error(`Lỗi kết nối (${res.status})`);
+      const rows = await res.json();
+      return rows[0] || null;
+    }
+
+    function publicFileUrl(filePath) {
+      const { url } = getConfig();
+      return `${url}/storage/v1/object/public/${BUCKET_NAME}/${encodeURI(filePath)}`;
+    }
+
+    // =========================================================================
+    // UPLOAD FILE FLOW
+    // =========================================================================
+    function startFileUpload(file) {
+      closeSendMenu();
+      const cfg = getConfig();
+      if (!cfg.valid) {
+        openSettings();
+        return;
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        showToast("Tệp vượt quá 50 MB (giới hạn gói Free)");
+        return;
+      }
+
+      const code = randomCode6();
+      const path = `${code}/${Date.now()}_${safeFileName(file.name)}`;
+      const isImage = file.type.startsWith("image/");
+      const thumbEl = $("uploadThumb");
+
+      if (isImage) {
+        const objUrl = URL.createObjectURL(file);
+        thumbEl.innerHTML = `<img src="${objUrl}" alt="" />`;
+      } else {
+        thumbEl.textContent = getExtBadge(file.name, "file");
+      }
+
+      $("uploadStatus").textContent = "Đang tải lên... 0%";
+      $("uploadSub").textContent = `${file.name} · 0 KB / ${formatBytes(file.size)}`;
+      $("progressFill").style.width = "0%";
+      showView("viewUploading");
+
+      const xhr = new XMLHttpRequest();
+      currentXhr = xhr;
+      xhr.open("POST", `${cfg.url}/storage/v1/object/${BUCKET_NAME}/${encodeURI(path)}`, true);
+      xhr.setRequestHeader("apikey", cfg.key);
+      if (cfg.key.startsWith("eyJ")) {
+        xhr.setRequestHeader("Authorization", `Bearer ${cfg.key}`);
+      }
+      xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+      xhr.setRequestHeader("x-upsert", "true");
+
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) {
+          const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
+          $("uploadStatus").textContent = `Đang tải lên... ${pct}%`;
+          $("uploadSub").textContent = `${file.name} · ${formatBytes(e.loaded)} / ${formatBytes(e.total)}`;
+          $("progressFill").style.width = pct + "%";
+        }
+      };
+
+      xhr.onload = async () => {
+        currentXhr = null;
+        if (xhr.status < 200 || xhr.status >= 300) {
+          showToast("Tải lên thất bại. Kiểm tra quyền bucket Supabase.");
+          showView("viewHome");
+          return;
+        }
+        try {
+          const expiresAt = new Date(Date.now() + EXPIRE_MINUTES * 60 * 1000).toISOString();
+          const row = await insertTransferRow({
+            code,
+            kind: isImage ? "image" : "file",
+            file_path: path,
+            file_name: file.name,
+            file_size: file.size,
+            mime_type: file.type || "application/octet-stream",
+            expires_at: expiresAt
+          });
+          addToHistory(row);
+          openShareView(row, isImage ? URL.createObjectURL(file) : null);
+        } catch (err) {
+          console.error(err);
+          showToast("Đã tải file nhưng lỗi lưu mã 6 số.");
+          showView("viewHome");
+        }
+      };
+
+      xhr.onerror = () => {
+        currentXhr = null;
+        showToast("Lỗi mạng khi tải lên");
+        showView("viewHome");
+      };
+
+      xhr.onabort = () => {
+        currentXhr = null;
+        showToast("Đã huỷ gửi");
+        showView("viewHome");
+      };
+
+      xhr.send(file);
+    }
+
+    async function sendTextTransfer(text) {
+      const cfg = getConfig();
+      if (!cfg.valid) {
+        openSettings();
+        return;
+      }
+      const trimmed = text.trim();
+      if (!trimmed) {
+        showToast("Chưa nhập nội dung chữ");
+        return;
+      }
+      $("textModal").classList.remove("open");
+      $("textInput").value = "";
+      try {
+        const code = randomCode6();
+        const expiresAt = new Date(Date.now() + EXPIRE_MINUTES * 60 * 1000).toISOString();
+        const previewName = trimmed.replace(/\s+/g, " ").slice(0, 36) + (trimmed.length > 36 ? "…" : "");
+        const row = await insertTransferRow({
+          code,
+          kind: "text",
+          file_path: null,
+          file_name: previewName,
+          file_size: new Blob([trimmed]).size,
+          mime_type: "text/plain",
+          content_text: trimmed,
+          expires_at: expiresAt
+        });
+        addToHistory(row);
+        openShareView(row);
+      } catch (err) {
+        console.error(err);
+        showToast("Lỗi tạo mã chữ. Kiểm tra cột SQL mới.");
+      }
+    }
+
+    // =========================================================================
+    // SHARE RESULT VIEW
+    // =========================================================================
+    function openShareView(item, localThumbUrl = null) {
+      currentShare = item;
+      const badge = $("shareBadge");
+      if (localThumbUrl) {
+        badge.innerHTML = `<img src="${localThumbUrl}" alt="" />`;
+      } else if (item.kind === "image" && item.file_path) {
+        badge.innerHTML = `<img src="${publicFileUrl(item.file_path)}" alt="" />`;
+      } else {
+        badge.textContent = getExtBadge(item.file_name, item.kind);
+      }
+
+      $("shareName").textContent = item.file_name || "Đoạn chữ";
+      $("shareSub").textContent = `${formatBytes(item.file_size)} · ${kindLabel(item.kind, item.mime_type)}`;
+      $("shareCode").textContent = formatCode(item.code);
+
+      const link = buildShareUrl(item.code);
+      $("shareLinkText").textContent = link;
+
+      if (window.QRCode && window.QRCode.toCanvas) {
+        QRCode.toCanvas($("shareQrCanvas"), link, {
+          width: 220,
+          margin: 1,
+          color: { dark: "#0b0d14", light: "#ffffff" }
+        }, (err) => {
+          if (err) console.error(err);
+        });
+      }
+
+      clearInterval(countdownInterval);
+      const totalMs = EXPIRE_MINUTES * 60 * 1000;
+      const circ = 2 * Math.PI * 8; // 50.26
+
+      function tick() {
+        const remain = new Date(item.expires_at).getTime() - Date.now();
+        $("countdownText").textContent = formatCountdown(remain);
+        const ratio = Math.max(0, Math.min(1, remain / totalMs));
+        $("countdownRing").setAttribute("stroke-dashoffset", String(circ * (1 - ratio)));
+        if (remain <= 0) clearInterval(countdownInterval);
+      }
+      tick();
+      countdownInterval = setInterval(tick, 1000);
+      showView("viewShare");
+    }
+
+    // =========================================================================
+    // RECEIVE 6-DIGIT OTP LOGIC
+    // =========================================================================
+    const otpBoxes = Array.from(document.querySelectorAll(".otp-box"));
+    const otpRow = $("otpRow");
+
+    function getOtpValue() {
+      return otpBoxes.map(b => b.value).join("");
+    }
+
+    function setOtpValue(code) {
+      const clean = String(code || "").replace(/\D/g, "").slice(0, 6);
+      otpBoxes.forEach((b, i) => { b.value = clean[i] || ""; });
+      if (clean.length === 6) lookupCode(clean);
+    }
+
+    function resetOtpState() {
+      otpRow.classList.remove("valid", "invalid");
+      $("receiveHelper").className = "helper";
+      $("receiveHelper").textContent = "Nhập mã 6 số từ người gửi";
+      $("receiveResult").innerHTML = "";
+    }
+
+    otpBoxes.forEach((box, idx) => {
+      box.addEventListener("input", () => {
+        box.value = box.value.replace(/\D/g, "").slice(0, 1);
+        if (box.value && idx < 5) otpBoxes[idx + 1].focus();
+        const code = getOtpValue();
+        if (code.length === 6) {
+          lookupCode(code);
+        } else {
+          resetOtpState();
+        }
+      });
+
+      box.addEventListener("keydown", (e) => {
+        if (e.key === "Backspace" && !box.value && idx > 0) {
+          otpBoxes[idx - 1].focus();
+        }
+      });
+
+      box.addEventListener("paste", (e) => {
+        const pasted = (e.clipboardData || window.clipboardData).getData("text");
+        const clean = pasted.replace(/\D/g, "").slice(0, 6);
+        if (clean.length) {
+          e.preventDefault();
+          setOtpValue(clean);
+        }
+      });
+    });
+
+    async function lookupCode(code) {
+      const cfg = getConfig();
+      if (!cfg.valid) {
+        openSettings();
+        return;
+      }
+      otpRow.classList.remove("valid", "invalid");
+      $("receiveHelper").className = "helper";
+      $("receiveHelper").textContent = "Đang tìm mã...";
+      $("receiveResult").innerHTML = "";
+
+      try {
+        const item = await fetchTransferByCode(code);
+        if (!item) {
+          otpRow.classList.add("invalid");
+          $("receiveHelper").className = "helper error";
+          $("receiveHelper").textContent = "Không tìm thấy mã hoặc đã hết hạn.";
+          return;
+        }
+        otpRow.classList.add("valid");
+        $("receiveHelper").className = "helper success";
+        $("receiveHelper").textContent = `Còn hiệu lực ${formatCountdown(new Date(item.expires_at).getTime() - Date.now())}`;
+
+        if (item.kind === "text") {
+          $("receiveResult").innerHTML = `
+            <div class="text-preview" id="receivedTextBox">${escapeHtml(item.content_text)}</div>
+            <div style="margin-top:10px;display:flex;justify-content:flex-end">
+              <button class="btn-pill-light" id="copyReceivedTextBtn">Sao chép chữ</button>
+            </div>
+          `;
+          $("copyReceivedTextBtn").addEventListener("click", async () => {
+            await navigator.clipboard.writeText(item.content_text || "");
+            showToast("Đã sao chép nội dung");
+          });
+        } else {
+          const url = publicFileUrl(item.file_path);
+          const badge = getExtBadge(item.file_name, item.kind);
+          $("receiveResult").innerHTML = `
+            <div class="file-row">
+              <div class="file-badge">${item.kind === "image" ? `<img src="${url}" alt="" />` : badge}</div>
+              <div class="file-meta">
+                <div class="file-name">${escapeHtml(item.file_name)}</div>
+                <div class="file-sub">${formatBytes(item.file_size)}</div>
+              </div>
+              <button class="btn-pill-light" id="downloadFileBtn">Tải về</button>
+            </div>
+          `;
+          $("downloadFileBtn").addEventListener("click", async () => {
+            try {
+              showToast("Đang tải về...");
+              const res = await fetch(url);
+              const blob = await res.blob();
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(blob);
+              a.download = item.file_name || "download";
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+            } catch {
+              window.open(url, "_blank");
+            }
+          });
+        }
+      } catch (err) {
+        console.error(err);
+        otpRow.classList.add("invalid");
+        $("receiveHelper").className = "helper error";
+        $("receiveHelper").textContent = "Lỗi kết nối Supabase.";
+      }
+    }
+
+    // =========================================================================
+    // QR SCANNER
+    // =========================================================================
+    async function openScanner() {
+      $("scannerModal").classList.add("open");
+      $("scannerMsg").textContent = "";
+      try {
+        scannerStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" }
+        });
+        const video = $("scannerVideo");
+        video.srcObject = scannerStream;
+        await video.play();
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+
+        const scan = () => {
+          if (!scannerStream) return;
+          if (video.readyState === video.HAVE_ENOUGH_DATA) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            if (window.jsQR) {
+              const qr = jsQR(imageData.data, imageData.width, imageData.height);
+              if (qr && qr.data) {
+                const match = qr.data.match(/[?&]c=(\d{6})/) || qr.data.match(/\b(\d{6})\b/);
+                if (match) {
+                  closeScanner();
+                  setOtpValue(match[1]);
+                  return;
+                }
+              }
+            }
+          }
+          scannerRaf = requestAnimationFrame(scan);
+        };
+        scannerRaf = requestAnimationFrame(scan);
+      } catch {
+        $("scannerMsg").textContent = "Không mở được camera. Bạn có thể quét QR bằng app Camera của điện thoại.";
+      }
+    }
+
+    function closeScanner() {
+      $("scannerModal").classList.remove("open");
+      if (scannerRaf) cancelAnimationFrame(scannerRaf);
+      scannerRaf = null;
+      if (scannerStream) {
+        scannerStream.getTracks().forEach(t => t.stop());
+        scannerStream = null;
+      }
+    }
+
+    // =========================================================================
+    // EVENTS & INIT
+    // =========================================================================
+    function closeSendMenu() {
+      $("sendMenu").classList.remove("open");
+      $("sendBtnIcon").textContent = "+";
+    }
+
+    $("sendMenuBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = !$("sendMenu").classList.contains("open");
+      $("sendMenu").classList.toggle("open", willOpen);
+      $("sendBtnIcon").textContent = willOpen ? "×" : "+";
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!$("sendMenu").contains(e.target) && e.target !== $("sendMenuBtn")) {
+        closeSendMenu();
+      }
+    });
+
+    $("pickMediaBtn").addEventListener("click", () => $("mediaInput").click());
+    $("pickFileBtn").addEventListener("click", () => $("fileInput").click());
+    $("pickTextBtn").addEventListener("click", () => {
+      closeSendMenu();
+      $("textModal").classList.add("open");
+      setTimeout(() => $("textInput").focus(), 50);
+    });
+
+    $("mediaInput").addEventListener("change", (e) => {
+      if (e.target.files[0]) startFileUpload(e.target.files[0]);
+      e.target.value = "";
+    });
+    $("fileInput").addEventListener("change", (e) => {
+      if (e.target.files[0]) startFileUpload(e.target.files[0]);
+      e.target.value = "";
+    });
+
+    $("textCancelBtn").addEventListener("click", () => $("textModal").classList.remove("open"));
+    $("textSendBtn").addEventListener("click", () => sendTextTransfer($("textInput").value));
+
+    $("cancelUploadBtn").addEventListener("click", () => {
+      if (currentXhr) currentXhr.abort();
+      else showView("viewHome");
+    });
+    $("uploadBackBtn").addEventListener("click", () => {
+      if (currentXhr) currentXhr.abort();
+      else showView("viewHome");
+    });
+
+    $("shareBackBtn").addEventListener("click", () => {
+      clearInterval(countdownInterval);
+      showView("viewHome");
+    });
+    $("shareDoneBtn").addEventListener("click", () => {
+      clearInterval(countdownInterval);
+      showView("viewHome");
+    });
+
+    $("copyLinkBtn").addEventListener("click", async () => {
+      const link = $("shareLinkText").textContent;
+      await navigator.clipboard.writeText(link);
+      showToast("Đã sao chép link");
+    });
+
+    $("shareNativeBtn").addEventListener("click", async () => {
+      if (!currentShare) return;
+      const link = buildShareUrl(currentShare.code);
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: `Mã ${formatCode(currentShare.code)}`,
+            text: `Nhập mã ${formatCode(currentShare.code)} để nhận ${currentShare.file_name || "nội dung"}`,
+            url: link
+          });
+          return;
+        } catch {}
+      }
+      await navigator.clipboard.writeText(link);
+      showToast("Đã sao chép link để chia sẻ");
+    });
+
+    $("scanQrBtn").addEventListener("click", openScanner);
+    $("scannerCloseBtn").addEventListener("click", closeScanner);
+
+    // Settings modal
+    function openSettings() {
+      const cfg = getConfig();
+      $("cfgUrl").value = localStorage.getItem("sb_url") || (cfg.valid ? cfg.url : "");
+      $("cfgKey").value = localStorage.getItem("sb_key") || (cfg.valid ? cfg.key : "");
+      $("settingsModal").classList.add("open");
+    }
+
+    function updateConfigBanner() {
+      $("configWarn").style.display = getConfig().valid ? "none" : "flex";
+    }
+
+    $("openSettingsBtn").addEventListener("click", openSettings);
+    $("configWarnBtn").addEventListener("click", openSettings);
+    $("cfgCancelBtn").addEventListener("click", () => $("settingsModal").classList.remove("open"));
+    $("cfgSaveBtn").addEventListener("click", () => {
+      const u = $("cfgUrl").value.trim().replace(/\/+$/, "");
+      const k = $("cfgKey").value.trim();
+      if (!u.startsWith("https://") || !k) {
+        showToast("URL phải bắt đầu bằng https:// và có key");
+        return;
+      }
+      localStorage.setItem("sb_url", u);
+      localStorage.setItem("sb_key", k);
+      $("settingsModal").classList.remove("open");
+      updateConfigBanner();
+      showToast("Đã lưu kết nối Supabase");
+    });
+
+    // Drag & Drop on desktop
+    let dragCounter = 0;
+    window.addEventListener("dragenter", (e) => {
+      e.preventDefault();
+      dragCounter++;
+      $("dropOverlay").classList.add("show");
+    });
+    window.addEventListener("dragleave", (e) => {
+      e.preventDefault();
+      dragCounter--;
+      if (dragCounter <= 0) {
+        dragCounter = 0;
+        $("dropOverlay").classList.remove("show");
+      }
+    });
+    window.addEventListener("dragover", (e) => e.preventDefault());
+    window.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      $("dropOverlay").classList.remove("show");
+      const file = e.dataTransfer?.files?.[0];
+      if (file) startFileUpload(file);
+    });
+
+    // Init
+    updateConfigBanner();
+    renderHistory();
+
+    // Auto-fill code from URL ?c=123456
+    const urlCode = new URLSearchParams(window.location.search).get("c");
+    if (urlCode && /^\d{6}$/.test(urlCode)) {
+      setOtpValue(urlCode);
+    }
+  </script>
+</body>
+</html>
