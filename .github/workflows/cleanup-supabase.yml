@@ -1,0 +1,124 @@
+name: Cleanup Expired Supabase Transfers
+
+on:
+  schedule:
+    # Chạy tự động mỗi ngày lúc 03:00 UTC (10:00 sáng giờ Việt Nam)
+    - cron: '0 3 * * *'
+  workflow_dispatch: # Cho phép bấm chạy thử thủ công bất cứ lúc nào
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete expired rows and storage files (> 10 minutes old)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          BUCKET_NAME: transfers
+          EXPIRE_MINUTES: '10'
+        run: |
+          node << 'EOF'
+          const url = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+          const key = process.env.SUPABASE_SECRET_KEY || '';
+          const bucket = process.env.BUCKET_NAME || 'transfers';
+          const expireMinutes = Number(process.env.EXPIRE_MINUTES || '10');
+
+          if (!url || !key) {
+            console.error('Thiếu SUPABASE_URL hoặc SUPABASE_SECRET_KEY trong GitHub Secrets.');
+            process.exit(1);
+          }
+
+          const headers = {
+            apikey: key,
+            'Content-Type': 'application/json',
+          };
+          // Hỗ trợ cả key mới (sb_secret_...) lẫn legacy JWT (eyJ...)
+          if (key.startsWith('eyJ')) {
+            headers.Authorization = `Bearer ${key}`;
+          }
+
+          const cutoffMs = Date.now() - expireMinutes * 60 * 1000;
+          const cutoffIso = new Date(cutoffMs).toISOString();
+
+          async function deleteExpiredRows() {
+            const endpoint = `${url}/rest/v1/transfers?expires_at=lt.${encodeURIComponent(cutoffIso)}`;
+            const res = await fetch(endpoint, {
+              method: 'DELETE',
+              headers: { ...headers, Prefer: 'return=representation' },
+            });
+            if (!res.ok) {
+              const text = await res.text();
+              throw new Error(`Lỗi xoá dòng hết hạn (${res.status}): ${text}`);
+            }
+            const deleted = await res.json();
+            console.log(`Đã xoá ${deleted.length} dòng mã hết hạn trong bảng transfers.`);
+          }
+
+          async function listFolder(prefix = '') {
+            const res = await fetch(`${url}/storage/v1/object/list/${bucket}`, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({
+                prefix,
+                limit: 1000,
+                offset: 0,
+                sortBy: { column: 'name', order: 'asc' },
+              }),
+            });
+            if (!res.ok) {
+              const text = await res.text();
+              throw new Error(`Lỗi liệt kê folder "${prefix}" (${res.status}): ${text}`);
+            }
+            return res.json();
+          }
+
+          async function collectExpiredFiles(prefix = '', out = []) {
+            const items = await listFolder(prefix);
+            for (const item of items) {
+              if (!item.name || item.name === '.emptyFolderPlaceholder') continue;
+              const fullPath = prefix ? `${prefix}/${item.name}` : item.name;
+              const isFolder = item.id === null || item.metadata === null;
+              if (isFolder) {
+                await collectExpiredFiles(fullPath, out);
+              } else {
+                const ts = item.updated_at || item.created_at;
+                const fileMs = ts ? new Date(ts).getTime() : 0;
+                if (fileMs && fileMs < cutoffMs) {
+                  out.push(fullPath);
+                }
+              }
+            }
+            return out;
+          }
+
+          async function deleteFiles(paths) {
+            if (paths.length === 0) {
+              console.log('Không có file nào quá hạn cần xoá trong Storage.');
+              return;
+            }
+            const chunkSize = 100;
+            for (let i = 0; i < paths.length; i += chunkSize) {
+              const chunk = paths.slice(i, i + chunkSize);
+              const res = await fetch(`${url}/storage/v1/object/${bucket}`, {
+                method: 'DELETE',
+                headers,
+                body: JSON.stringify({ prefixes: chunk }),
+              });
+              if (!res.ok) {
+                const text = await res.text();
+                throw new Error(`Lỗi xoá file Storage (${res.status}): ${text}`);
+              }
+            }
+            console.log(`Đã xoá ${paths.length} file quá hạn trong bucket "${bucket}".`);
+          }
+
+          (async () => {
+            await deleteExpiredRows();
+            const expiredFiles = await collectExpiredFiles('');
+            await deleteFiles(expiredFiles);
+            console.log('Dọn dẹp hoàn tất!');
+          })().catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
+          EOF
