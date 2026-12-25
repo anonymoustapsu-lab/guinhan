@@ -11,6 +11,7 @@
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
     :root {
+      color-scheme: dark;
       --bg: #0b0d14;
       --surface: #151822;
       --surface-2: #1d2130;
@@ -157,6 +158,8 @@
     }
 
     /* Buttons */
+    button { -webkit-appearance: none; appearance: none; font-family: inherit; }
+
     .btn-primary {
       width: 100%;
       border: none;
@@ -385,6 +388,7 @@
     }
 
     .helper {
+      font-variant-numeric: tabular-nums;
       text-align: center;
       font-size: 13px;
       color: var(--muted);
@@ -850,17 +854,6 @@
           <h1 class="title">Gửi &amp; nhận</h1>
           <p class="subtitle">Không cần đăng nhập · Tự xoá sau 10 phút</p>
         </div>
-        <button class="icon-btn" id="openSettingsBtn" title="Cài đặt Supabase">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-        </button>
-      </div>
-
-      <div id="configWarn" class="banner-warn" style="display:none">
-        <span>Chưa kết nối Supabase. Bấm <b>Cài đặt</b> để dán URL và anon key.</span>
-        <button id="configWarnBtn">Cài đặt</button>
       </div>
 
       <!-- Send Button + Menu -->
@@ -1046,19 +1039,6 @@
       </div>
     </div>
   </div>
-
-  <!-- SUPABASE SETTINGS MODAL -->
-  <div class="modal-backdrop" id="settingsModal">
-    <div class="modal">
-      <h3>Kết nối Supabase</h3>
-      <p>Dán <b>Project URL</b> và <b>anon / publishable key</b> trong Supabase (<i>Project Settings → API</i>). Thông tin chỉ lưu trên trình duyệt này — hoặc bạn có thể điền thẳng vào đầu file <code>index.html</code> trước khi đưa lên GitHub Pages.</p>
-      <input class="input-field" id="cfgUrl" placeholder="https://xxxxxxxx.supabase.co" />
-      <input class="input-field" id="cfgKey" placeholder="anon / publishable key" />
-      <div class="modal-actions">
-        <button class="btn-secondary" id="cfgCancelBtn">Đóng</button>
-        <button class="btn-primary" id="cfgSaveBtn">Lưu</button>
-      </div>
-    </div>
   </div>
 
   <!-- QR SCANNER MODAL -->
@@ -1090,12 +1070,9 @@
     const $ = (id) => document.getElementById(id);
 
     function getConfig() {
-      const savedUrl = localStorage.getItem("sb_url") || "";
-      const savedKey = localStorage.getItem("sb_key") || "";
-      const url = (savedUrl || DEFAULT_SUPABASE_URL).replace(/\/+$/, "");
-      const key = savedKey || DEFAULT_SUPABASE_ANON_KEY;
-      const valid = url.startsWith("https://") && !url.includes("YOUR_PROJECT") && key && !key.includes("YOUR_ANON_KEY");
-      return { url, key, valid };
+      const url = DEFAULT_SUPABASE_URL.replace(/\/+$/, "");
+      const key = DEFAULT_SUPABASE_ANON_KEY;
+      return { url, key, valid: true };
     }
 
     function showToast(msg) {
@@ -1168,6 +1145,7 @@
     // =========================================================================
     let currentXhr = null;
     let countdownInterval = null;
+    let receiveCountdownInterval = null;
     let currentShare = null;
     let scannerStream = null;
     let scannerRaf = null;
@@ -1291,10 +1269,6 @@
     function startFileUpload(file) {
       closeSendMenu();
       const cfg = getConfig();
-      if (!cfg.valid) {
-        openSettings();
-        return;
-      }
       if (file.size > MAX_FILE_BYTES) {
         showToast("Tệp vượt quá 50 MB (giới hạn gói Free)");
         return;
@@ -1380,10 +1354,6 @@
 
     async function sendTextTransfer(text) {
       const cfg = getConfig();
-      if (!cfg.valid) {
-        openSettings();
-        return;
-      }
       const trimmed = text.trim();
       if (!trimmed) {
         showToast("Chưa nhập nội dung chữ");
@@ -1475,6 +1445,8 @@
     }
 
     function resetOtpState() {
+      clearInterval(receiveCountdownInterval);
+      receiveCountdownInterval = null;
       otpRow.classList.remove("valid", "invalid");
       $("receiveHelper").className = "helper";
       $("receiveHelper").textContent = "Nhập mã 6 số từ người gửi";
@@ -1511,10 +1483,8 @@
 
     async function lookupCode(code) {
       const cfg = getConfig();
-      if (!cfg.valid) {
-        openSettings();
-        return;
-      }
+      clearInterval(receiveCountdownInterval);
+      receiveCountdownInterval = null;
       otpRow.classList.remove("valid", "invalid");
       $("receiveHelper").className = "helper";
       $("receiveHelper").textContent = "Đang tìm mã...";
@@ -1529,8 +1499,24 @@
           return;
         }
         otpRow.classList.add("valid");
-        $("receiveHelper").className = "helper success";
-        $("receiveHelper").textContent = `Còn hiệu lực ${formatCountdown(new Date(item.expires_at).getTime() - Date.now())}`;
+        const expMs = new Date(item.expires_at).getTime();
+        const updateReceiveTimer = () => {
+          const remain = expMs - Date.now();
+          if (remain <= 0) {
+            clearInterval(receiveCountdownInterval);
+            receiveCountdownInterval = null;
+            otpRow.classList.remove("valid");
+            otpRow.classList.add("invalid");
+            $("receiveHelper").className = "helper error";
+            $("receiveHelper").textContent = "Mã đã hết hạn.";
+            $("receiveResult").innerHTML = "";
+            return;
+          }
+          $("receiveHelper").className = "helper success";
+          $("receiveHelper").textContent = `Còn hiệu lực ${formatCountdown(remain)}`;
+        };
+        updateReceiveTimer();
+        receiveCountdownInterval = setInterval(updateReceiveTimer, 1000);
 
         if (item.kind === "text") {
           $("receiveResult").innerHTML = `
@@ -1718,35 +1704,6 @@
     $("scanQrBtn").addEventListener("click", openScanner);
     $("scannerCloseBtn").addEventListener("click", closeScanner);
 
-    // Settings modal
-    function openSettings() {
-      const cfg = getConfig();
-      $("cfgUrl").value = localStorage.getItem("sb_url") || (cfg.valid ? cfg.url : "");
-      $("cfgKey").value = localStorage.getItem("sb_key") || (cfg.valid ? cfg.key : "");
-      $("settingsModal").classList.add("open");
-    }
-
-    function updateConfigBanner() {
-      $("configWarn").style.display = getConfig().valid ? "none" : "flex";
-    }
-
-    $("openSettingsBtn").addEventListener("click", openSettings);
-    $("configWarnBtn").addEventListener("click", openSettings);
-    $("cfgCancelBtn").addEventListener("click", () => $("settingsModal").classList.remove("open"));
-    $("cfgSaveBtn").addEventListener("click", () => {
-      const u = $("cfgUrl").value.trim().replace(/\/+$/, "");
-      const k = $("cfgKey").value.trim();
-      if (!u.startsWith("https://") || !k) {
-        showToast("URL phải bắt đầu bằng https:// và có key");
-        return;
-      }
-      localStorage.setItem("sb_url", u);
-      localStorage.setItem("sb_key", k);
-      $("settingsModal").classList.remove("open");
-      updateConfigBanner();
-      showToast("Đã lưu kết nối Supabase");
-    });
-
     // Drag & Drop on desktop
     let dragCounter = 0;
     window.addEventListener("dragenter", (e) => {
@@ -1772,7 +1729,6 @@
     });
 
     // Init
-    updateConfigBanner();
     renderHistory();
 
     // Auto-fill code from URL ?c=123456
