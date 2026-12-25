@@ -8,7 +8,6 @@
   <meta name="apple-mobile-web-app-title" content="Gửi &amp; nhận" />
   <meta name="theme-color" content="#0b0d14" />
   <title>Gửi &amp; nhận</title>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
     :root {
@@ -690,9 +689,11 @@
       justify-content: center;
     }
 
-    .qr-box canvas {
+    .qr-box img, .qr-box canvas {
       width: 100% !important;
       height: 100% !important;
+      display: block;
+      border-radius: 8px;
     }
 
     .link-box {
@@ -1006,7 +1007,7 @@
         </div>
 
         <div class="qr-box">
-          <canvas id="shareQrCanvas" width="220" height="220"></canvas>
+          <img id="shareQrImg" alt="Mã QR chia sẻ" />
         </div>
 
         <div class="link-box">
@@ -1433,15 +1434,13 @@
       const link = buildShareUrl(item.code);
       $("shareLinkText").textContent = link;
 
-      if (window.QRCode && window.QRCode.toCanvas) {
-        QRCode.toCanvas($("shareQrCanvas"), link, {
-          width: 220,
-          margin: 1,
-          color: { dark: "#0b0d14", light: "#ffffff" }
-        }, (err) => {
-          if (err) console.error(err);
-        });
-      }
+      const qrImg = $("shareQrImg");
+      const encLink = encodeURIComponent(link);
+      qrImg.onerror = () => {
+        qrImg.onerror = null;
+        qrImg.src = `https://quickchart.io/qr?size=300&margin=1&dark=0b0d14&light=ffffff&text=${encLink}`;
+      };
+      qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=6&color=0b0d14&bgcolor=ffffff&data=${encLink}`;
 
       clearInterval(countdownInterval);
       const totalMs = EXPIRE_MINUTES * 60 * 1000;
